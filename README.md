@@ -8,7 +8,13 @@ This repository holds a sanitized summary of the system: diagrams, a design writ
 
 ## Demo video
 
-[`video/exemption-agents-demo.mp4`](video/exemption-agents-demo.mp4) (3 min 10 s, narrated, with subtitles). It is a live screen recording of the real app running locally:
+Press play below (3 min 10 s, narrated, with subtitles). Turn the sound on.
+
+https://github.com/user-attachments/assets/c7525206-d51f-44c2-ad25-82f0420a3ab9
+
+Also on the web page: **[abhishekiit2014032.github.io/tax-exemption-agents-portfolio](https://abhishekiit2014032.github.io/tax-exemption-agents-portfolio/)**. Full-resolution file: [`video/exemption-agents-demo.mp4`](video/exemption-agents-demo.mp4).
+
+It is a live screen recording of the real app running locally:
 
 1. a short tour of the Azure components and the agent hand-off;
 2. **live:** a reviewer sets a tracker row to *Requested*; the bridge picks it up, and the integration activity panel streams every agent step as it runs;
