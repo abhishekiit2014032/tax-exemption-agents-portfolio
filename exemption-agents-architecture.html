@@ -1,0 +1,304 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exemption Agents Architecture</title><style>
+:root{--fg:#17202b;--mut:#5b6675;--line:#c9d0da;--acc:#0a6c8f;--accbg:#e6f3f8;--amb:#a8650a;--ambbg:#fbf1e1;--soft:#eef1f5}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--fg);font:15px/1.55 "IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.01em}
+.lede{color:var(--mut);max-width:780px;margin:0 0 28px}
+h2{font-size:20px;margin:44px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+h2 small{font-weight:500;color:var(--acc);font-size:12px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:2px}
+p{max-width:820px}
+figure{margin:16px 0 0}
+figure svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px}
+figcaption{color:var(--mut);font-size:13px;margin-top:8px;max-width:860px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);text-align:left;padding:8px 10px;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;padding:0;list-style:none}
+.toc a{display:inline-block;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--fg);text-decoration:none;font-size:13px}
+.note{font-size:12.5px;color:var(--mut);margin-top:36px}
+/* svg classes */
+.bx{fill:#fff;stroke:var(--line);stroke-width:1.2}
+.bx.key{stroke:var(--fg);stroke-width:1.4}
+.bx.acc{fill:var(--accbg);stroke:var(--acc);stroke-width:1.5}
+.bx.accl{fill:var(--accbg);stroke:var(--acc);stroke-width:1.2}
+.bx.pl,.bx.idle{fill:var(--ambbg);stroke:var(--amb);stroke-dasharray:5 4}
+.bx.ext{fill:var(--soft);stroke:var(--line)}
+.lane{fill:var(--soft);stroke:none}
+.band{fill:var(--accbg);opacity:.55}
+.frame{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:2 3}
+.life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:4 4}
+.t{fill:var(--fg);font:600 12.5px "IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif}
+.s{fill:var(--mut);font:400 11px "IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif}
+.m{fill:var(--fg);font:400 10.5px "IBM Plex Mono",Menlo,Consolas,monospace}
+.g{fill:var(--acc);font:500 10.5px "IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif}
+.h{fill:var(--mut);font:500 11px "IBM Plex Mono",Menlo,Consolas,monospace;letter-spacing:.02em}
+.al{fill:var(--mut);font:400 10.5px "IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif}
+.pt{fill:var(--amb);font:500 10.5px "IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif}
+.acc-t{fill:var(--acc);font:500 10.5px "IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif}
+.ar{fill:none;stroke:var(--mut);stroke-width:1.3}
+.ar.acc{stroke:var(--acc);stroke-width:1.6}
+.ar.pl{stroke:var(--amb);stroke-dasharray:5 4}
+.ar.dash{stroke-dasharray:5 4}
+.num circle,.nc{fill:var(--fg)}
+.nc.acc{fill:var(--acc)}
+.num text,.nt{fill:#fff;font:600 10.5px "IBM Plex Sans",Helvetica,Arial,sans-serif}
+.nt.sm{font-size:9.5px}
+.tag{fill:var(--mut);font:600 9.5px "IBM Plex Mono",Menlo,monospace;letter-spacing:.06em}
+.tag.acc{fill:var(--acc)}
+@media print{main{padding:0}h2{break-before:page;border-top:0}figure{break-inside:avoid}.toc{display:none}}
+</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6675"/></marker>
+<marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0a6c8f"/></marker>
+<marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a8650a"/></marker>
+</defs></svg><main>
+<h1>Tax Exemption Agents: Architecture</h1>
+<p class="lede">Two AI agents that decide whether a purchase qualifies for a state sales-tax exemption and then prepare the exemption certificate. The business works in a SharePoint tracker list; Logic Apps bridge each row to the agents, which run on Azure Container Apps and use Azure OpenAI with retrieval over official state tax guidance. Resource names, environments and client details are deliberately left out.</p>
+<ul class="toc"><li><a href="#overview">Overview</a></li><li><a href="#azure">Azure components</a></li><li><a href="#hld">High-level design</a></li><li><a href="#seq">Agent hand-off</a></li><li><a href="#elig">LLD: eligibility agent</a></li><li><a href="#cert">LLD: certificate agent</a></li><li><a href="#fb">LLD: feedback loop</a></li><li><a href="#stack">Tech stack</a></li></ul>
+
+<h2 id="overview"><small>Overview</small>What the system does</h2>
+<table><tr><th>Concern</th><th>Approach</th></tr>
+<tr><td>Work intake</td><td>A reviewer marks a tracker row as Requested. No new UI to learn: the list is both the queue and the result view.</td></tr>
+<tr><td>Eligibility decision</td><td>Nine-step agent. AI interprets the free-text request and drafts when no rule applies; approved rules in code make the decision; every outcome cites official state guidance.</td></tr>
+<tr><td>Agent-to-agent hand-off</td><td>Asynchronous, through the tracker row: an eligible result sets the certificate status to Requested, and the certificate bridge picks it up. The agents never call each other.</td></tr>
+<tr><td>Certificate generation</td><td>Seven-step agent that gates on the stored eligibility run, decides the state form and mode in code, and fills the official PDF form. A person always sends it.</td></tr>
+<tr><td>Traceability</td><td>Each run is stored as a JSON record with every step, input, citation and timing, viewable in the review console through a signed link.</td></tr>
+<tr><td>Human in the loop</td><td>Row-level and global feedback, applied with clear precedence, plus one-click re-run of both agents.</td></tr></table>
+
+<h2 id="azure"><small>Deployment view</small>Azure component diagram</h2>
+<figure><svg viewBox="0 0 1040 680" role="img" aria-label="Azure components: a React review console and two FastAPI agent APIs run in an internal Container Apps environment; Logic Apps bridge SharePoint to the APIs; the apps reach Azure OpenAI, Blob, Table, Databricks SQL and Key Vault over private endpoints with a managed identity; GitHub Actions builds images into a registry."><rect x="0" y="0" width="100%" height="100%" fill="#fff"/><rect class="bx" x="20" y="20" width="170" height="64" rx="6"/>
+<text class="t" x="105.0" y="48.0" text-anchor="middle">Business users</text>
+<text class="s" x="105.0" y="64.0" text-anchor="middle">browser · corporate network</text><rect class="bx pl" x="230" y="20" width="190" height="64" rx="6"/>
+<text class="t" x="325.0" y="48.0" text-anchor="middle">App Gateway + WAF</text>
+<text class="pt" x="325.0" y="64.0" text-anchor="middle">planned</text><rect class="bx pl" x="460" y="20" width="190" height="64" rx="6"/>
+<text class="t" x="555.0" y="48.0" text-anchor="middle">API Management</text>
+<text class="pt" x="555.0" y="64.0" text-anchor="middle">planned</text><rect class="bx ext" x="830" y="20" width="190" height="64" rx="6"/>
+<text class="t" x="925.0" y="48.0" text-anchor="middle">SharePoint Online</text>
+<text class="s" x="925.0" y="64.0" text-anchor="middle">tracker list = work queue</text><path class="ar pl" d="M190 52H228" marker-end="url(#ap)"/><path class="ar pl" d="M420 52H458" marker-end="url(#ap)"/><path class="ar pl" d="M300 84V100H130V138" marker-end="url(#ap)"/><path class="ar pl" d="M560 84V138" marker-end="url(#ap)"/><path class="ar pl" d="M560 110H330V138" marker-end="url(#ap)"/><rect class="frame" x="20" y="120" width="620" height="200" rx="8"/><text class="h" x="36" y="306" text-anchor="start">Azure Container Apps environment · internal ingress only</text><rect class="bx key" x="40" y="140" width="180" height="130" rx="6"/>
+<text class="t" x="130.0" y="185.0" text-anchor="middle">Review console</text>
+<text class="m" x="130.0" y="201.0" text-anchor="middle">React + nginx</text>
+<text class="s" x="130.0" y="217.0" text-anchor="middle">run history, steps,</text>
+<text class="s" x="130.0" y="233.0" text-anchor="middle">feedback, re-run</text><rect class="bx key" x="240" y="140" width="180" height="130" rx="6"/>
+<text class="t" x="330.0" y="185.0" text-anchor="middle">Eligibility API</text>
+<text class="m" x="330.0" y="201.0" text-anchor="middle">FastAPI · Python</text>
+<text class="s" x="330.0" y="217.0" text-anchor="middle">9-step eligibility</text>
+<text class="s" x="330.0" y="233.0" text-anchor="middle">agent</text><rect class="bx key" x="440" y="140" width="180" height="130" rx="6"/>
+<text class="t" x="530.0" y="185.0" text-anchor="middle">Certificate API</text>
+<text class="m" x="530.0" y="201.0" text-anchor="middle">FastAPI · PDF engine</text>
+<text class="s" x="530.0" y="217.0" text-anchor="middle">7-step certificate</text>
+<text class="s" x="530.0" y="233.0" text-anchor="middle">agent</text><path class="ar" d="M220 205H238" marker-end="url(#a)"/><text class="al" x="130" y="290" text-anchor="middle">proxies /api/* to both APIs</text><rect class="frame" x="720" y="120" width="300" height="200" rx="8"/><text class="h" x="736" y="306" text-anchor="start">Logic Apps Standard · VNet-integrated</text><rect class="bx" x="735" y="136" width="270" height="44" rx="6"/>
+<text class="t" x="870.0" y="154.0" text-anchor="middle">Eligibility bridge</text>
+<text class="s" x="870.0" y="170.0" text-anchor="middle">polls the list for Requested</text><rect class="bx" x="735" y="188" width="270" height="44" rx="6"/>
+<text class="t" x="870.0" y="206.0" text-anchor="middle">Certificate bridge</text>
+<text class="s" x="870.0" y="222.0" text-anchor="middle">polls the list for Requested</text><rect class="bx" x="735" y="240" width="270" height="44" rx="6"/>
+<text class="t" x="870.0" y="258.0" text-anchor="middle">UI action</text>
+<text class="s" x="870.0" y="274.0" text-anchor="middle">writes one tracker row</text><path class="ar" d="M925 84V118" marker-end="url(#a)"/><path class="ar" d="M925 118V86" marker-end="url(#a)"/><text class="al" x="915" y="106" text-anchor="end">SharePoint connector</text><path class="ar" d="M718 200H642" marker-end="url(#a)"/><text class="al" x="680" y="186" text-anchor="middle">HTTPS</text><text class="al" x="680" y="222" text-anchor="middle">+ API key</text><path class="ar acc" d="M330 320V368" marker-end="url(#aa)"/><text class="acc-t" x="342" y="344" text-anchor="start">user-assigned managed identity · Entra RBAC · no stored keys</text><path class="ar" d="M900 320V368" marker-end="url(#a)"/><text class="al" x="890" y="344" text-anchor="end">reads API key</text><rect class="frame" x="20" y="370" width="1000" height="150" rx="8"/><text class="h" x="36" y="508" text-anchor="start">Data and AI services · private endpoints · public network access off</text><rect class="bx" x="40" y="386" width="180" height="96" rx="6"/>
+<text class="t" x="130.0" y="422.0" text-anchor="middle">Azure OpenAI</text>
+<text class="s" x="130.0" y="438.0" text-anchor="middle">AI Foundry · gpt-4.1-mini</text>
+<text class="g" x="130.0" y="454.0" text-anchor="middle">OpenAI User</text><rect class="bx" x="235" y="386" width="180" height="96" rx="6"/>
+<text class="t" x="325.0" y="422.0" text-anchor="middle">Blob Storage</text>
+<text class="s" x="325.0" y="438.0" text-anchor="middle">run records + PDFs</text>
+<text class="g" x="325.0" y="454.0" text-anchor="middle">Blob Data Contributor</text><rect class="bx" x="430" y="386" width="180" height="96" rx="6"/>
+<text class="t" x="520.0" y="422.0" text-anchor="middle">Table Storage</text>
+<text class="s" x="520.0" y="438.0" text-anchor="middle">global reviewer feedback</text>
+<text class="g" x="520.0" y="454.0" text-anchor="middle">Table Data Contributor</text><rect class="bx" x="625" y="386" width="180" height="96" rx="6"/>
+<text class="t" x="715.0" y="422.0" text-anchor="middle">Databricks SQL</text>
+<text class="s" x="715.0" y="438.0" text-anchor="middle">procurement PO data</text>
+<text class="g" x="715.0" y="454.0" text-anchor="middle">read-only warehouse</text><rect class="bx" x="820" y="386" width="180" height="96" rx="6"/>
+<text class="t" x="910.0" y="422.0" text-anchor="middle">Key Vault</text>
+<text class="s" x="910.0" y="438.0" text-anchor="middle">API keys, connector secrets</text>
+<text class="g" x="910.0" y="454.0" text-anchor="middle">Secrets User</text><rect class="bx" x="20" y="550" width="320" height="90" rx="6"/>
+<text class="t" x="180.0" y="583.0" text-anchor="middle">Virtual network</text>
+<text class="s" x="180.0" y="599.0" text-anchor="middle">private endpoints + private DNS</text>
+<text class="s" x="180.0" y="615.0" text-anchor="middle">for every data service</text><rect class="bx" x="360" y="550" width="320" height="90" rx="6"/>
+<text class="t" x="520.0" y="583.0" text-anchor="middle">Container Registry</text>
+<text class="s" x="520.0" y="599.0" text-anchor="middle">versioned images</text>
+<text class="g" x="520.0" y="615.0" text-anchor="middle">pulled with AcrPull</text><rect class="bx" x="700" y="550" width="320" height="90" rx="6"/>
+<text class="t" x="860.0" y="583.0" text-anchor="middle">GitHub Actions CI/CD</text>
+<text class="s" x="860.0" y="599.0" text-anchor="middle">CI: lint · unit tests · image scan</text>
+<text class="s" x="860.0" y="615.0" text-anchor="middle">CD: OIDC login · deploy Dev → MVP</text><path class="ar" d="M700 595H682" marker-end="url(#a)"/><text class="al" x="20" y="668" text-anchor="start">Solid = running in Dev.  Dashed amber = planned edge entry (gateway, APIM).  Blue = identity-based access.</text></svg><figcaption>Everything runs privately: internal ingress for the apps, private endpoints for every data service, and one managed identity with least-privilege roles instead of stored keys. The gateway and API Management front door was the next planned step.</figcaption></figure>
+
+<h2 id="hld"><small>High-level design</small>End-to-end flow</h2>
+<figure><svg viewBox="-10 -10 1020 616" role="img" aria-label="End-to-end flow: a reviewer requests a run in the tracker list; the eligibility bridge calls the Eligibility API and writes back the result, setting the certificate status to Requested for eligible items; the certificate bridge calls the Certificate API and attaches the PDF. Reviewers open run pages in the review console and send feedback through a UI action Logic App."><rect x="-10" y="-10" width="1020" height="616" fill="#ffffff"/>
+      
+      <!-- lanes -->
+      <rect class="lane" x="10" y="36" width="190" height="552" rx="6"/>
+      <rect class="lane" x="280" y="36" width="180" height="552" rx="6"/>
+      <rect class="lane" x="520" y="36" width="210" height="552" rx="6"/>
+      <rect class="lane" x="790" y="36" width="200" height="552" rx="6"/>
+      <text class="h" x="105" y="24" text-anchor="middle">SharePoint Online</text>
+      <text class="h" x="370" y="24" text-anchor="middle">Logic Apps</text>
+      <text class="h" x="625" y="24" text-anchor="middle">Container Apps</text>
+      <text class="h" x="890" y="24" text-anchor="middle">Data &amp; AI</text>
+
+      <!-- SharePoint tracker -->
+      <rect class="bx key" x="20" y="60" width="170" height="340" rx="6"/>
+      <text class="s" x="105" y="80" text-anchor="middle">SharePoint list</text>
+      <text class="t" x="105" y="96" text-anchor="middle">Tax exemption tracker</text>
+      <text class="t" x="105" y="124" text-anchor="middle">Eligibility status</text>
+      <text class="s" x="105" y="140" text-anchor="middle">+ result columns, run link</text>
+      <path class="ar acc" d="M40 150 V284" marker-end="url(#aa)"/>
+      <text class="acc-t" x="48" y="210">auto hand-off when</text>
+      <text class="acc-t" x="48" y="224">Eligible / Likely Eligible</text>
+      <text class="t" x="105" y="300" text-anchor="middle">Certificate status</text>
+      <text class="s" x="105" y="316" text-anchor="middle">+ PDF attachment</text>
+      <text class="t" x="105" y="370" text-anchor="middle">Send Certificate</text>
+      <text class="s" x="105" y="386" text-anchor="middle">always a person</text>
+
+      <!-- bridges -->
+      <rect class="bx" x="290" y="90" width="160" height="70" rx="6"/>
+      <text class="t" x="370" y="118" text-anchor="middle">Eligibility bridge</text>
+      <text class="s" x="370" y="135" text-anchor="middle">polls the list for Requested</text>
+      <rect class="bx" x="290" y="270" width="160" height="70" rx="6"/>
+      <text class="t" x="370" y="298" text-anchor="middle">Certificate bridge</text>
+      <text class="s" x="370" y="315" text-anchor="middle">polls the list for Requested</text>
+      <rect class="bx" x="290" y="520" width="160" height="56" rx="6"/>
+      <text class="t" x="370" y="544" text-anchor="middle">UI action Logic App</text>
+      <text class="s" x="370" y="561" text-anchor="middle">writes one tracker row</text>
+
+      <!-- APIs -->
+      <rect class="bx key" x="530" y="60" width="190" height="130" rx="6"/>
+      <text class="t" x="625" y="84" text-anchor="middle">Eligibility API</text>
+      <text class="s" x="625" y="104" text-anchor="middle">intake · PO lookup</text>
+      <text class="s" x="625" y="120" text-anchor="middle">approved rules decide</text>
+      <text class="s" x="625" y="136" text-anchor="middle">AI drafts the rest</text>
+      <text class="s" x="625" y="152" text-anchor="middle">records run, signs row link</text>
+      <text class="m" x="625" y="176" text-anchor="middle">FastAPI · Python 3.12</text>
+      <rect class="bx key" x="530" y="250" width="190" height="130" rx="6"/>
+      <text class="t" x="625" y="274" text-anchor="middle">Certificate API</text>
+      <text class="s" x="625" y="294" text-anchor="middle">gate on the eligibility run</text>
+      <text class="s" x="625" y="310" text-anchor="middle">choose form, mode, scope</text>
+      <text class="s" x="625" y="326" text-anchor="middle">fill IA / IL / MN PDF</text>
+      <text class="s" x="625" y="342" text-anchor="middle">validate, record run</text>
+      <text class="m" x="625" y="366" text-anchor="middle">FastAPI · PyMuPDF</text>
+      <rect class="bx" x="530" y="440" width="190" height="56" rx="6"/>
+      <text class="t" x="625" y="464" text-anchor="middle">Agent UI (run pages)</text>
+      <text class="m" x="625" y="481" text-anchor="middle">React + nginx · signed run link</text>
+
+      <!-- data -->
+      <rect class="bx" x="800" y="60" width="180" height="44" rx="6"/>
+      <text class="t" x="890" y="78" text-anchor="middle">Azure OpenAI (Foundry)</text>
+      <text class="s" x="890" y="94" text-anchor="middle">gpt-4.1-mini class model</text>
+      <rect class="bx" x="800" y="120" width="180" height="44" rx="6"/>
+      <text class="t" x="890" y="138" text-anchor="middle">Official tax sources</text>
+      <text class="s" x="890" y="154" text-anchor="middle">IL · IA · MN cited passages</text>
+      <rect class="bx" x="800" y="200" width="180" height="60" rx="6"/>
+      <text class="t" x="890" y="220" text-anchor="middle">Run store (Blob)</text>
+      <text class="s" x="890" y="236" text-anchor="middle">eligibility + certificate runs</text>
+      <text class="s" x="890" y="251" text-anchor="middle">generated PDFs</text>
+      <rect class="bx" x="800" y="286" width="180" height="44" rx="6"/>
+      <text class="t" x="890" y="304" text-anchor="middle">Procurement PO data</text>
+      <text class="s" x="890" y="320" text-anchor="middle">both agents · SQL warehouse</text>
+      <rect class="bx" x="800" y="346" width="180" height="44" rx="6"/>
+      <text class="t" x="890" y="364" text-anchor="middle">Global feedback (Table)</text>
+      <text class="s" x="890" y="380" text-anchor="middle">both agents read it</text>
+
+      <!-- numbered main flow -->
+      <path class="ar" d="M190 110 H288" marker-end="url(#a)"/>
+      <path class="ar" d="M450 110 H528" marker-end="url(#a)"/>
+      <path class="ar" d="M530 140 H452" marker-end="url(#a)"/>
+      <path class="ar acc" d="M290 140 H192" marker-end="url(#aa)"/>
+      <path class="ar" d="M190 290 H288" marker-end="url(#a)"/>
+      <path class="ar" d="M450 290 H528" marker-end="url(#a)"/>
+      <path class="ar" d="M530 320 H452" marker-end="url(#a)"/>
+      <path class="ar" d="M290 320 H192" marker-end="url(#a)"/>
+      <g class="num"><circle cx="240" cy="110" r="9"/><text x="240" y="114" text-anchor="middle">1</text></g>
+      <g class="num"><circle cx="490" cy="110" r="9"/><text x="490" y="114" text-anchor="middle">2</text></g>
+      <g class="num"><circle cx="490" cy="140" r="9"/><text x="490" y="144" text-anchor="middle">3</text></g>
+      <g class="num"><circle cx="240" cy="140" r="9"/><text x="240" y="144" text-anchor="middle">4</text></g>
+      <g class="num"><circle cx="240" cy="290" r="9"/><text x="240" y="294" text-anchor="middle">5</text></g>
+      <g class="num"><circle cx="490" cy="290" r="9"/><text x="490" y="294" text-anchor="middle">6</text></g>
+      <g class="num"><circle cx="490" cy="320" r="9"/><text x="490" y="324" text-anchor="middle">7</text></g>
+      <g class="num"><circle cx="240" cy="320" r="9"/><text x="240" y="324" text-anchor="middle">8</text></g>
+
+      <!-- data links -->
+      <path class="ar" d="M720 82 H798" marker-end="url(#a)"/>
+      <text class="al" x="760" y="76" text-anchor="middle">facts, draft</text>
+      <path class="ar" d="M720 142 H798" marker-end="url(#a)"/>
+      <text class="al" x="760" y="136" text-anchor="middle">citations</text>
+      <path class="ar" d="M720 178 H770 V215 H798" marker-end="url(#a)"/>
+      <text class="al" x="744" y="172" text-anchor="middle">writes</text>
+      <path class="ar" d="M720 262 H785 V245 H798" marker-end="url(#a)"/>
+      <text class="al" x="748" y="256" text-anchor="middle">gate read</text>
+      <path class="ar" d="M720 308 H798" marker-end="url(#a)"/>
+      <text class="al" x="760" y="302" text-anchor="middle">PO lookup</text>
+      <path class="ar" d="M720 368 H798" marker-end="url(#a)"/>
+      <text class="al" x="760" y="362" text-anchor="middle">feedback</text>
+
+      <!-- reviewer loop -->
+      <path class="ar" d="M105 400 V484 H528" marker-end="url(#a)"/>
+      <text class="al" x="320" y="477" text-anchor="middle">reviewer opens the run link</text>
+      <path class="ar" d="M530 452 H505 V175 H528" marker-end="url(#a)"/>
+      <text class="al" x="498" y="210" text-anchor="end">reads run</text>
+      <text class="al" x="498" y="223" text-anchor="end">history</text>
+      <path class="ar" d="M600 496 V548 H452" marker-end="url(#a)"/>
+      <text class="al" x="525" y="541" text-anchor="middle">feedback / run again</text>
+      <text class="al" x="525" y="568" text-anchor="middle">(via the API)</text>
+      <path class="ar" d="M290 548 H150 V402" marker-end="url(#a)"/>
+      <text class="al" x="220" y="541" text-anchor="middle">feedback columns,</text>
+      <text class="al" x="220" y="568" text-anchor="middle">status = Requested</text>
+    </svg><figcaption>Steps 1 to 4: the eligibility bridge sends a Requested row to the Eligibility API and writes the outcome back. Eligible rows are handed off automatically. Steps 5 to 8: the certificate bridge sends the row to the Certificate API and attaches the generated PDF.</figcaption></figure>
+
+<h2 id="seq"><small>Low-level design</small>How one agent triggers the other</h2>
+<figure><svg viewBox="0 0 1040 610" role="img" aria-label="Sequence of one request: the reviewer sets the eligibility status; the eligibility bridge polls, calls the Eligibility API, writes the results and sets the certificate status; the certificate bridge polls, calls the Certificate API, which gates on the stored eligibility run, then attaches the PDF."><rect x="0" y="0" width="100%" height="100%" fill="#fff"/><rect class="band" x="10" y="260" width="1020" height="76" rx="4"/><rect class="bx" x="10" y="16" width="130" height="40" rx="6"/>
+<text class="t" x="75.0" y="40.0" text-anchor="middle">Reviewer</text><line class="life" x1="75" y1="56" x2="75" y2="600"/><rect class="bx" x="155" y="16" width="130" height="40" rx="6"/>
+<text class="t" x="220.0" y="40.0" text-anchor="middle">Tracker list</text><line class="life" x1="220" y1="56" x2="220" y2="600"/><rect class="bx" x="300" y="16" width="130" height="40" rx="6"/>
+<text class="t" x="365.0" y="40.0" text-anchor="middle">Eligibility bridge</text><line class="life" x1="365" y1="56" x2="365" y2="600"/><rect class="bx key" x="445" y="16" width="130" height="40" rx="6"/>
+<text class="t" x="510.0" y="40.0" text-anchor="middle">Eligibility API</text><line class="life" x1="510" y1="56" x2="510" y2="600"/><rect class="bx" x="590" y="16" width="130" height="40" rx="6"/>
+<text class="t" x="655.0" y="40.0" text-anchor="middle">Run store</text><line class="life" x1="655" y1="56" x2="655" y2="600"/><rect class="bx" x="735" y="16" width="130" height="40" rx="6"/>
+<text class="t" x="800.0" y="40.0" text-anchor="middle">Certificate bridge</text><line class="life" x1="800" y1="56" x2="800" y2="600"/><rect class="bx key" x="880" y="16" width="130" height="40" rx="6"/>
+<text class="t" x="945.0" y="40.0" text-anchor="middle">Certificate API</text><line class="life" x1="945" y1="56" x2="945" y2="600"/><path class="ar" d="M75 92H217" marker-end="url(#a)"/><text class="al" x="147.5" y="85" text-anchor="middle">1.  set Eligibility status = Requested</text><path class="ar" d="M365 130H223" marker-end="url(#a)"/><text class="al" x="292.5" y="123" text-anchor="middle">2.  poll every 30 s → row found</text><path class="ar" d="M365 168H507" marker-end="url(#a)"/><text class="al" x="437.5" y="161" text-anchor="middle">3.  POST row (HTTPS + API key)</text><path class="ar" d="M510 206H652" marker-end="url(#a)"/><text class="al" x="582.5" y="199" text-anchor="middle">4.  write run record</text><path class="ar" d="M510 244H368" marker-end="url(#a)"/><text class="al" x="437.5" y="237" text-anchor="middle">5.  result columns + run link</text><path class="ar acc" d="M365 282H223" marker-end="url(#aa)"/><text class="acc-t" x="292.5" y="275" text-anchor="middle">6.  write results; if eligible → Certificate status = Requested</text><path class="ar acc" d="M800 320H223" marker-end="url(#aa)"/><text class="acc-t" x="510.0" y="313" text-anchor="middle">7.  poll every 30 s → row found</text><path class="ar" d="M800 358H942" marker-end="url(#a)"/><text class="al" x="872.5" y="351" text-anchor="middle">8.  POST row</text><path class="ar" d="M945 396H658" marker-end="url(#a)"/><text class="al" x="800.0" y="389" text-anchor="middle">9.  read eligibility run (gate)</text><path class="ar" d="M945 434H658" marker-end="url(#a)"/><text class="al" x="800.0" y="427" text-anchor="middle">10.  write certificate run + PDF</text><path class="ar" d="M945 472H803" marker-end="url(#a)"/><text class="al" x="872.5" y="465" text-anchor="middle">11.  status + PDF</text><path class="ar" d="M800 510H223" marker-end="url(#a)"/><text class="al" x="510.0" y="503" text-anchor="middle">12.  attach PDF, write status</text><path class="ar" d="M75 548H217" marker-end="url(#a)"/><text class="al" x="147.5" y="541" text-anchor="middle">13.  review run page, send certificate (person)</text></svg><figcaption>The highlighted messages (6 and 7) are the hand-off. Because it goes through a status column rather than a direct call, either agent can be re-run, paused or replaced on its own, and every hand-off is visible to the business in the list.</figcaption></figure>
+
+<h2 id="elig"><small>Low-level design</small>Eligibility agent: nine steps</h2>
+<figure><svg viewBox="0 0 1040 600" role="img" aria-label="Eligibility agent: nine steps from intake to final outcome. Two steps call Azure OpenAI (purchase interpretation and the AI draft); rule application is the only step that decides. Eligible results set the certificate status to Requested."><rect x="0" y="0" width="100%" height="100%" fill="#fff"/><rect class="bx ext" x="20" y="14" width="380" height="52" rx="6"/>
+<text class="t" x="210.0" y="44.0" text-anchor="middle">Tracker row (item, use, site, state)  +  PO enrichment</text><path class="ar" d="M110 66V88" marker-end="url(#a)"/><rect class="bx key" x="20" y="90" width="180" height="104" rx="6"/><circle cx="40" cy="110" r="11" class="nc"/><text class="nt" x="40" y="114" text-anchor="middle">1</text><text class="tag" x="188" y="114" text-anchor="end">CODE</text><text class="t" x="110" y="142" text-anchor="middle">Intake + validation</text><text class="s" x="110" y="162" text-anchor="middle">required fields;</text><text class="s" x="110" y="178" text-anchor="middle">PO data fills blanks</text><rect class="bx key" x="220" y="90" width="180" height="104" rx="6"/><circle cx="240" cy="110" r="11" class="nc"/><text class="nt" x="240" y="114" text-anchor="middle">2</text><text class="tag" x="388" y="114" text-anchor="end">CODE</text><text class="t" x="310" y="142" text-anchor="middle">Location resolution</text><text class="s" x="310" y="162" text-anchor="middle">state + site from</text><text class="s" x="310" y="178" text-anchor="middle">site reference data</text><rect class="bx acc" x="420" y="90" width="180" height="104" rx="6"/><circle cx="440" cy="110" r="11" class="nc acc"/><text class="nt" x="440" y="114" text-anchor="middle">3</text><text class="tag acc" x="588" y="114" text-anchor="end">AI CALL 1</text><text class="t" x="510" y="142" text-anchor="middle">Purchase interpretation</text><text class="s" x="510" y="162" text-anchor="middle">category, use, process</text><text class="s" x="510" y="178" text-anchor="middle">stage as structured JSON</text><rect class="bx key" x="620" y="90" width="180" height="104" rx="6"/><circle cx="640" cy="110" r="11" class="nc"/><text class="nt" x="640" y="114" text-anchor="middle">4</text><text class="tag" x="788" y="114" text-anchor="end">CODE</text><text class="t" x="710" y="142" text-anchor="middle">Evidence retrieval</text><text class="s" x="710" y="162" text-anchor="middle">curated rules (tags) +</text><text class="s" x="710" y="178" text-anchor="middle">guidance library (BM25)</text><rect class="bx key" x="820" y="90" width="180" height="104" rx="6"/><circle cx="840" cy="110" r="11" class="nc"/><text class="nt" x="840" y="114" text-anchor="middle">5</text><text class="tag" x="988" y="114" text-anchor="end">CODE</text><text class="t" x="910" y="142" text-anchor="middle">Rule application</text><text class="s" x="910" y="162" text-anchor="middle">approved rules only;</text><text class="s" x="910" y="178" text-anchor="middle">the step that decides</text><rect class="bx acc" x="820" y="280" width="180" height="104" rx="6"/><circle cx="840" cy="300" r="11" class="nc acc"/><text class="nt" x="840" y="304" text-anchor="middle">6</text><text class="tag acc" x="988" y="304" text-anchor="end">AI CALL 2</text><text class="t" x="910" y="332" text-anchor="middle">AI draft</text><text class="s" x="910" y="352" text-anchor="middle">only if no rule decided;</text><text class="s" x="910" y="368" text-anchor="middle">must cite passage IDs</text><rect class="bx key" x="620" y="280" width="180" height="104" rx="6"/><circle cx="640" cy="300" r="11" class="nc"/><text class="nt" x="640" y="304" text-anchor="middle">7</text><text class="tag" x="788" y="304" text-anchor="end">CODE</text><text class="t" x="710" y="332" text-anchor="middle">Historical cases</text><text class="s" x="710" y="352" text-anchor="middle">similar past requests,</text><text class="s" x="710" y="368" text-anchor="middle">context only</text><rect class="bx key" x="420" y="280" width="180" height="104" rx="6"/><circle cx="440" cy="300" r="11" class="nc"/><text class="nt" x="440" y="304" text-anchor="middle">8</text><text class="tag" x="588" y="304" text-anchor="end">CODE</text><text class="t" x="510" y="332" text-anchor="middle">Matrix comparison</text><text class="s" x="510" y="352" text-anchor="middle">reference matrix,</text><text class="s" x="510" y="368" text-anchor="middle">display only</text><rect class="bx key" x="220" y="280" width="180" height="104" rx="6"/><circle cx="240" cy="300" r="11" class="nc"/><text class="nt" x="240" y="304" text-anchor="middle">9</text><text class="tag" x="388" y="304" text-anchor="end">CODE</text><text class="t" x="310" y="332" text-anchor="middle">Final outcome</text><text class="s" x="310" y="352" text-anchor="middle">recommendation +</text><text class="s" x="310" y="368" text-anchor="middle">confidence label</text><path class="ar" d="M200 142H218" marker-end="url(#a)"/><path class="ar" d="M400 142H418" marker-end="url(#a)"/><path class="ar" d="M600 142H618" marker-end="url(#a)"/><path class="ar" d="M800 142H818" marker-end="url(#a)"/><path class="ar" d="M960 194V278" marker-end="url(#a)"/><text class="al" x="970" y="240" text-anchor="start">no rule</text><text class="al" x="970" y="254" text-anchor="start">decided</text><path class="ar dash" d="M860 194V232H710V278" marker-end="url(#a)"/><text class="al" x="790" y="226" text-anchor="middle">rule decided → skip draft</text><path class="ar" d="M820 332H802" marker-end="url(#a)"/><path class="ar" d="M620 332H602" marker-end="url(#a)"/><path class="ar" d="M420 332H402" marker-end="url(#a)"/><rect class="bx ext" x="20" y="280" width="180" height="104" rx="6"/>
+<text class="t" x="110.0" y="312.0" text-anchor="middle">Outputs</text>
+<text class="s" x="110.0" y="328.0" text-anchor="middle">run record → Blob</text>
+<text class="s" x="110.0" y="344.0" text-anchor="middle">result columns → tracker</text>
+<text class="s" x="110.0" y="360.0" text-anchor="middle">signed run link</text><path class="ar" d="M220 332H202" marker-end="url(#a)"/><path class="ar acc" d="M110 384V418" marker-end="url(#aa)"/><rect class="bx accl" x="20" y="420" width="380" height="48" rx="6"/>
+<text class="acc-t" x="210.0" y="448.0" text-anchor="middle">Eligible / Likely Eligible → set Certificate status = Requested</text><text class="al" x="420" y="440" text-anchor="start">This status change is the hand-off: the agents never call each other;</text><text class="al" x="420" y="456" text-anchor="start">the tracker list acts as the message bus and the certificate bridge picks it up.</text><rect class="bx ext" x="420" y="14" width="380" height="52" rx="6"/>
+<text class="s" x="610.0" y="44.0" text-anchor="middle">Azure OpenAI (steps 3, 6)   ·   rules + cited official passages (4, 5)</text><path class="ar" d="M510 66V88" marker-end="url(#a)"/><path class="ar" d="M710 66V88" marker-end="url(#a)"/><rect class="frame" x="20" y="490" width="1000" height="96" rx="8"/><text class="h" x="36" y="512" text-anchor="start">Guardrails</text><text class="s" x="36" y="532" text-anchor="start">•  AI reads the request and drafts; deterministic code decides the outcome.</text><text class="s" x="36" y="548" text-anchor="start">•  Every recommendation cites an official passage: source, locator, retrieval time, content hash.</text><text class="s" x="36" y="564" text-anchor="start">•  Reviewer feedback precedence: this row → global feedback → the agent&#x27;s own view.</text><text class="s" x="36" y="580" text-anchor="start">•  One run per row at a time (run lock); every run is stored as a replayable JSON record.</text></svg><figcaption>Blue steps call Azure OpenAI. Step 5 is the only step that decides; the AI draft in step 6 runs only when no approved rule matched and must cite the passages it used.</figcaption></figure>
+
+<h2 id="cert"><small>Low-level design</small>Certificate agent: seven steps</h2>
+<figure><svg viewBox="0 0 1040 520" role="img" aria-label="Certificate agent: seven steps. It gates on the stored eligibility run, looks up PO data, decides the form and mode in code, applies allow-listed feedback, uses AI only to compose the item description, validates, then fills and flattens the official state PDF."><rect x="0" y="0" width="100%" height="100%" fill="#fff"/><rect class="bx accl" x="20" y="14" width="490" height="52" rx="6"/>
+<text class="acc-t" x="265.0" y="44.0" text-anchor="middle">Certificate status = Requested  (set by the eligibility hand-off)</text><path class="ar acc" d="M137 66V88" marker-end="url(#aa)"/><rect class="bx key" x="20" y="90" width="235" height="104" rx="6"/><circle cx="40" cy="110" r="11" class="nc"/><text class="nt" x="40" y="114" text-anchor="middle">1</text><text class="tag" x="243" y="114" text-anchor="end">CODE</text><text class="t" x="137.5" y="142" text-anchor="middle">Eligibility gate</text><text class="s" x="137.5" y="162" text-anchor="middle">reads the eligibility run</text><text class="s" x="137.5" y="178" text-anchor="middle">record, never the row</text><rect class="bx key" x="275" y="90" width="235" height="104" rx="6"/><circle cx="295" cy="110" r="11" class="nc"/><text class="nt" x="295" y="114" text-anchor="middle">2</text><text class="tag" x="498" y="114" text-anchor="end">CODE</text><text class="t" x="392.5" y="142" text-anchor="middle">PO data</text><text class="s" x="392.5" y="162" text-anchor="middle">procurement PO lookup,</text><text class="s" x="392.5" y="178" text-anchor="middle">time-boxed SQL query</text><rect class="bx key" x="530" y="90" width="235" height="104" rx="6"/><circle cx="550" cy="110" r="11" class="nc"/><text class="nt" x="550" y="114" text-anchor="middle">3</text><text class="tag" x="753" y="114" text-anchor="end">CODE</text><text class="t" x="647.5" y="142" text-anchor="middle">Certificate decision</text><text class="s" x="647.5" y="162" text-anchor="middle">state form, direct pay vs</text><text class="s" x="647.5" y="178" text-anchor="middle">standard, single vs blanket</text><rect class="bx key" x="785" y="90" width="235" height="104" rx="6"/><circle cx="805" cy="110" r="11" class="nc"/><text class="nt" x="805" y="114" text-anchor="middle">4</text><text class="tag" x="1008" y="114" text-anchor="end">CODE</text><text class="t" x="902.5" y="142" text-anchor="middle">Feedback overrides</text><text class="s" x="902.5" y="162" text-anchor="middle">reviewer feedback on an</text><text class="s" x="902.5" y="178" text-anchor="middle">allow-list of fields only</text><rect class="bx acc" x="785" y="280" width="235" height="104" rx="6"/><circle cx="805" cy="300" r="11" class="nc acc"/><text class="nt" x="805" y="304" text-anchor="middle">5</text><text class="tag acc" x="1008" y="304" text-anchor="end">AI</text><text class="t" x="902.5" y="332" text-anchor="middle">Composer</text><text class="s" x="902.5" y="352" text-anchor="middle">the only AI value:</text><text class="s" x="902.5" y="368" text-anchor="middle">item description text</text><rect class="bx key" x="530" y="280" width="235" height="104" rx="6"/><circle cx="550" cy="300" r="11" class="nc"/><text class="nt" x="550" y="304" text-anchor="middle">6</text><text class="tag" x="753" y="304" text-anchor="end">CODE</text><text class="t" x="647.5" y="332" text-anchor="middle">Validation</text><text class="s" x="647.5" y="352" text-anchor="middle">plant tax IDs, permits,</text><text class="s" x="647.5" y="368" text-anchor="middle">required-field checks</text><rect class="bx key" x="275" y="280" width="235" height="104" rx="6"/><circle cx="295" cy="300" r="11" class="nc"/><text class="nt" x="295" y="304" text-anchor="middle">7</text><text class="tag" x="498" y="304" text-anchor="end">CODE</text><text class="t" x="392.5" y="332" text-anchor="middle">Fill + flatten</text><text class="s" x="392.5" y="352" text-anchor="middle">official state PDF form;</text><text class="s" x="392.5" y="368" text-anchor="middle">sign only when clean</text><path class="ar" d="M255 142H273" marker-end="url(#a)"/><path class="ar" d="M510 142H528" marker-end="url(#a)"/><path class="ar" d="M765 142H783" marker-end="url(#a)"/><path class="ar" d="M902 194V278" marker-end="url(#a)"/><path class="ar" d="M785 332H767" marker-end="url(#a)"/><path class="ar" d="M530 332H512" marker-end="url(#a)"/><rect class="bx ext" x="20" y="280" width="235" height="104" rx="6"/>
+<text class="t" x="137.5" y="312.0" text-anchor="middle">Outputs</text>
+<text class="s" x="137.5" y="328.0" text-anchor="middle">PDF attached to the row</text>
+<text class="s" x="137.5" y="344.0" text-anchor="middle">run record → Blob</text>
+<text class="s" x="137.5" y="360.0" text-anchor="middle">status + reason columns</text><path class="ar" d="M275 332H257" marker-end="url(#a)"/><rect class="bx ext" x="530" y="14" width="490" height="52" rx="6"/>
+<text class="s" x="775.0" y="44.0" text-anchor="middle">Blob run store (eligibility run)  ·  state form templates (IL, IA, MN)</text><text class="al" x="137" y="212" text-anchor="middle">gate fails → status</text><text class="al" x="137" y="226" text-anchor="middle">Skipped / Failed + reason</text><rect class="frame" x="20" y="410" width="1000" height="96" rx="8"/><text class="h" x="36" y="432" text-anchor="start">Guardrails</text><text class="s" x="36" y="452" text-anchor="start">•  A certificate is never signed when the decision was inferred, shaped by feedback, or has validation errors.</text><text class="s" x="36" y="468" text-anchor="start">•  Feedback can only change allow-listed fields; everything else stays decided by code.</text><text class="s" x="36" y="484" text-anchor="start">•  Sending the certificate to the vendor is always a person&#x27;s action in the tracker.</text><text class="s" x="36" y="500" text-anchor="start">•  Re-runs replace the earlier PDF; old attachments go to the recycle bin, never deleted outright.</text></svg><figcaption>The certificate agent trusts only the stored eligibility run, not the editable row. AI contributes one field; form choice, mode, scope and signing are code decisions.</figcaption></figure>
+
+<h2 id="fb"><small>Low-level design</small>Feedback and re-run loop</h2>
+<figure><svg viewBox="0 0 1040 250" role="img" aria-label="Feedback loop: the review console sends feedback and a re-run through the Eligibility API to a UI action Logic App, which writes the tracker row and sets it to Requested; global feedback is stored in Table Storage and read by both agents."><rect x="0" y="0" width="100%" height="100%" fill="#fff"/><rect class="bx key" x="20" y="40" width="180" height="80" rx="6"/>
+<text class="t" x="110.0" y="68.0" text-anchor="middle">Review console</text>
+<text class="s" x="110.0" y="84.0" text-anchor="middle">feedback text, target,</text>
+<text class="s" x="110.0" y="100.0" text-anchor="middle">scope, Run again</text><rect class="bx key" x="260" y="40" width="180" height="80" rx="6"/>
+<text class="t" x="350.0" y="68.0" text-anchor="middle">Eligibility API</text>
+<text class="s" x="350.0" y="84.0" text-anchor="middle">feedback + rerun</text>
+<text class="s" x="350.0" y="100.0" text-anchor="middle">endpoints</text><rect class="bx" x="500" y="40" width="180" height="80" rx="6"/>
+<text class="t" x="590.0" y="68.0" text-anchor="middle">UI action Logic App</text>
+<text class="s" x="590.0" y="84.0" text-anchor="middle">writes feedback columns</text>
+<text class="s" x="590.0" y="100.0" text-anchor="middle">+ status = Requested</text><rect class="bx ext" x="740" y="40" width="180" height="80" rx="6"/>
+<text class="t" x="830.0" y="68.0" text-anchor="middle">Tracker row</text>
+<text class="s" x="830.0" y="84.0" text-anchor="middle">picked up by the</text>
+<text class="s" x="830.0" y="100.0" text-anchor="middle">bridges again</text><rect class="bx" x="260" y="170" width="180" height="70" rx="6"/>
+<text class="t" x="350.0" y="201.0" text-anchor="middle">Table Storage</text>
+<text class="s" x="350.0" y="217.0" text-anchor="middle">global feedback</text><rect class="bx key" x="740" y="170" width="280" height="70" rx="6"/>
+<text class="t" x="880.0" y="201.0" text-anchor="middle">Both agents re-run</text>
+<text class="s" x="880.0" y="217.0" text-anchor="middle">with the feedback applied</text><path class="ar" d="M200 80H258" marker-end="url(#a)"/><path class="ar" d="M440 80H498" marker-end="url(#a)"/><path class="ar" d="M680 80H738" marker-end="url(#a)"/><path class="ar" d="M350 120V168" marker-end="url(#a)"/><text class="al" x="360" y="148" text-anchor="start">scope = Global</text><path class="ar" d="M830 120V168" marker-end="url(#a)"/><rect class="bx ext" x="500" y="170" width="180" height="70" rx="6"/>
+<text class="t" x="590.0" y="201.0" text-anchor="middle">Precedence</text>
+<text class="s" x="590.0" y="217.0" text-anchor="middle">row → global → agent</text><text class="h" x="20" y="22" text-anchor="start">Target: Eligibility · Certificate · Both  —  Scope: this row (Local) · all rows (Global)</text></svg><figcaption>Feedback goes through the same tracker row as every other run, so a re-run is indistinguishable from a first run and leaves the same audit trail.</figcaption></figure>
+
+<h2 id="stack"><small>Implementation</small>Tech stack</h2>
+<table><tr><th>Layer</th><th>Technology</th></tr>
+<tr><td>Agents (2 services)</td><td>Python 3.12, FastAPI, Pydantic; PyMuPDF for PDF form filling</td></tr>
+<tr><td>AI</td><td>Azure OpenAI (AI Foundry) gpt-4.1-mini, structured JSON outputs, retry with backoff on transient errors</td></tr>
+<tr><td>Retrieval</td><td>Curated rule set + official guidance library (hundreds of passages across 3 states), BM25 keyword retrieval with verbatim citations; Azure AI Search planned for scale</td></tr>
+<tr><td>Review console</td><td>React + Vite, served by hardened nginx; run timeline, step detail, citations, certificate view, feedback library</td></tr>
+<tr><td>Orchestration</td><td>Logic Apps Standard (polling bridges + UI action), SharePoint Online list as work queue</td></tr>
+<tr><td>Data</td><td>Blob (run records, PDFs), Table (global feedback), Databricks SQL (PO data, read-only), Key Vault</td></tr>
+<tr><td>Platform</td><td>Azure Container Apps, managed identity + Entra RBAC, VNet + private endpoints, Bicep</td></tr>
+<tr><td>Delivery</td><td>GitHub Actions: flake8, pytest (200+ tests), Vitest, container image scanning, OIDC deploy per environment</td></tr></table>
+<p class="note">Prepared as a sanitized summary of work delivered. Names of resources, environments, people and client systems are generalised.</p>
+</main></body></html>
