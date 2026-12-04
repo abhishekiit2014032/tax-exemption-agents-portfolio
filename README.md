@@ -8,13 +8,15 @@ This repository holds a sanitized summary of the system: diagrams, a design writ
 
 ## Demo video
 
-[`video/exemption-agents-demo.mp4`](video/exemption-agents-demo.mp4) (about 3 minutes). It shows:
+[`video/exemption-agents-demo.mp4`](video/exemption-agents-demo.mp4) (3 min 10 s, narrated, with subtitles). It is a live screen recording of the real app running locally:
 
-1. the Azure components and the end-to-end flow;
-2. a live run: a tracker row is submitted, the eligibility agent decides it, and the hand-off triggers the certificate agent automatically;
-3. the nine eligibility steps one by one: PO lookup, intake, location, AI fact extraction, retrieval, rule application, AI draft (skipped when a rule decides), and the final outcome;
-4. the certificate agent's gate, its decisions, and the filled official state form;
-5. the AI-draft path, which produces an unsigned draft for review, and a not-eligible request, where no hand-off happens.
+1. a short tour of the Azure components and the agent hand-off;
+2. **live:** a reviewer sets a tracker row to *Requested*; the bridge picks it up, and the integration activity panel streams every agent step as it runs;
+3. the result is **Eligible**, so the hand-off fires on its own: the certificate agent runs and attaches the filled official state form to the row;
+4. the run opened in the review console: the AI fact extraction, the retrieved official passages, and the rule that decided;
+5. two more requests run in parallel. One goes down the AI-draft path (*Likely Eligible*, unsigned draft for review). The other is office use (*Not Eligible*), so no certificate is requested.
+
+![Live hand-off: tracker list and integration activity](video/live-handoff.png)
 
 ![Sample certificate generated from synthetic data](video/sample-certificate-synthetic.png)
 
